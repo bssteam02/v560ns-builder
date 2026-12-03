@@ -13,6 +13,10 @@ on:
         required: false
         type: string
         default: ""
+      thread_id:
+        required: false
+        type: string
+        default: ""
 
 jobs:
   build-apk:
@@ -87,6 +91,7 @@ jobs:
           GG_DRIVE_FOLDER_ID: ${{ vars.GG_DRIVE_FOLDER_ID }}
           PROJECT_NAME: ${{ vars.PROJECT_NAME }}
           BUILD_BRANCH: ${{ inputs.branch }}
+          NOTIFY_ROOT_ID: ${{ inputs.thread_id }}
           BUILD_CALLER: ${{ inputs.caller }}
           DRIVER_KEY_JSON: ${{ secrets.DRIVER_KEY_JSON }}
           MYAPP_UPLOAD_STORE_FILE: ${{ github.workspace }}/real-code/android/app/thelook.jks
@@ -109,3 +114,4 @@ jobs:
           job_name: ${{ github.job }}
           branch: ${{ inputs.branch }}
           run_url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          root_id: ${{ inputs.thread_id }}

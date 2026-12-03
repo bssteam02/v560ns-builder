@@ -11,17 +11,24 @@ on:
         description: "Select environment (staging or production)"
         required: true
         default: "production"
+      caller:
+        description: "Mattermost username to mention in the build-start message (deploy:run caller)"
+        required: false
+        default: ""
 
 jobs:
   notify-start:
     uses: ./.github/workflows/reusable-notify-start.yml
     with:
-      message: "**[AAB BUILD STARTED]**\\nStarting AAB build for branch **${{ github.event.inputs.branch }}**.\\nEnvironment: **${{ github.event.inputs.environment }}**.\\nPlease wait... :bicyclist: :man-biking: :woman-biking: :wind_blowing_face:"
+      message: "**[AAB BUILD STARTED]**\\n${{ github.event.inputs.caller != '' && format('@{0}, your AAB build for branch **{1}** is on its way.', github.event.inputs.caller, github.event.inputs.branch) || format('Starting AAB build for branch **{0}**.', github.event.inputs.branch) }}\\nEnvironment: **${{ github.event.inputs.environment }}**.\\nUpdates will follow in this thread. Please wait... :bicyclist: :man-biking: :woman-biking: :wind_blowing_face:"
     secrets: inherit
 
   build-aab:
+    needs: notify-start
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/reusable-build-aab.yml
     with:
       branch: ${{ github.event.inputs.branch }}
+      thread_id: ${{ needs.notify-start.outputs.thread_id }}
       environment: ${{ github.event.inputs.environment }}
     secrets: inherit

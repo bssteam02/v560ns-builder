@@ -17,6 +17,10 @@ inputs:
   run_url:
     required: true
     description: Run url
+  root_id:
+    required: false
+    default: ""
+    description: Post id of the thread to reply in (empty posts to the channel)
 
 runs:
   using: composite
@@ -27,5 +31,5 @@ runs:
         ERROR_MSG='**:rotating_light: CI PANIC MODE: ENGAGED :rotating_light:**\nJob `${{ inputs.job_name }}` tripped on branch **`${{ inputs.branch }}`** and faceplanted :monkey_face::boom:\nSummoning @anhnh2_377 from the shadows!\nClick the link before someone calls you :scream::point_down:'
         curl -X POST \
           -H 'Content-Type: application/json' \
-          -d '{"project":"'"${{ inputs.project_name }}"'","message":"'"${ERROR_MSG}"'","status":999,"link":"'"${{ inputs.run_url }}"'"}' \
+          -d '{"project":"'"${{ inputs.project_name }}"'","message":"'"${ERROR_MSG}"'","status":999,"link":"'"${{ inputs.run_url }}"'","root_id":"'"${{ inputs.root_id }}"'"}' \
           "${{ inputs.webhook_url }}"

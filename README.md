@@ -8,17 +8,17 @@ GitHub Actions pipelines that build the **v560ns** mobile app (iOS + Android) an
 
 ```
 entry workflow (workflow_dispatch)
-  ├─ notify-start            → POST "build started" to the team webhook
-  └─ build job(s)            → runs on ubuntu (Android) or macOS (iOS)
+  ├─ notify-start            → POST "build started" (tags the caller) to the team webhook; its post id = thread_id
+  └─ build job(s)            → needs notify-start; runs on ubuntu (Android) or macOS (iOS)
        1. setup-ssh          → write deploy key + SSH config for the private Git host
        2. checkout-private   → shallow-clone the private app source into real-code/
        3. setup-env          → pull the env config from Passbolt for the chosen environment
        4. prepare-mobile     → Ruby + Fastlane + gems
-       5. fastlane <lane>    → build, sign, upload
-       └─ notify-on-failure  → POST failure alert if any step fails
+       5. fastlane <lane>    → build, sign, upload, post result into the thread (NOTIFY_ROOT_ID)
+       └─ notify-on-failure  → POST failure alert into the thread if any step fails
 ```
 
-Within an entry workflow the jobs have no `needs:` between them, so `notify-start` and the build job(s) start **in parallel**.
+All notifications of one run land in **one Mattermost thread**: `notify-start` posts the start message and exposes its post id as `thread_id`. The build job(s) `needs: notify-start` (so they start right after it) and pass `thread_id` on as `root_id`: to Fastlane via the `NOTIFY_ROOT_ID` env (the app's `send_message_to_mattermost` adds it to the payload) and to `notify-on-failure`. If the start message fails or returns no id, `thread_id` is empty, the build still runs (`if: !cancelled()`) and later messages are posted to the channel as before. The caller is tagged only in the start message; being mentioned there makes them follow the thread, so later replies notify them without another tag.
 
 ## Layout
 
@@ -52,8 +52,9 @@ Builds a release **.aab** and uploads it (Google Drive).
 |-------|---------|-------|
 | `branch` | `develop` | Branch of the **private source** to build |
 | `environment` | `production` | `staging` or `production` |
+| `caller` | _(empty)_ | Mattermost username (without `@`) tagged in the build-start message |
 
-Jobs: `notify-start` ‖ `build-aab`
+Jobs: `notify-start` → `build-aab`
 
 ### `internal-test-build.yml` — Mobile Build Internal Testing
 Builds iOS AdHoc **and** Android APK for internal testers.
@@ -63,8 +64,9 @@ Builds iOS AdHoc **and** Android APK for internal testers.
 | `branch` | `develop` | Branch of the private source |
 | `environment` | `staging` | `staging` or `live` |
 | `xcode_version` | `26.6` | `26.6` or `26.3` |
+| `caller` | _(empty)_ | Mattermost username (without `@`) tagged in the build-start message |
 
-Jobs: `notify-start` ‖ `ios-adhoc` ‖ `build-apk`
+Jobs: `notify-start` → `ios-adhoc` ‖ `build-apk`
 
 ### `testflight-upload.yml` — TestFlight Upload
 Builds iOS and uploads to App Store Connect / TestFlight.
@@ -74,8 +76,9 @@ Builds iOS and uploads to App Store Connect / TestFlight.
 | `branch` | `develop` | Branch of the private source |
 | `environment` | `staging` | `staging` or `live` |
 | `xcode_version` | `26.6` | `26.6` or `26.3` |
+| `caller` | _(empty)_ | Mattermost username (without `@`) tagged in the build-start message |
 
-Jobs: `notify-start` ‖ `ios-testflight`
+Jobs: `notify-start` → `ios-testflight`
 
 ## Reusable workflows (`workflow_call`)
 
@@ -85,7 +88,7 @@ Jobs: `notify-start` ‖ `ios-testflight`
 | `reusable-build-apk.yml` | `ubuntu-latest` | – | `android apk` | .apk → Diawi/Drive |
 | `reusable-ios-adhoc.yml` | `macos-26` / `macos-15` | 60m | `ios adhoc` | .ipa → Diawi |
 | `reusable-ios-testflight.yml` | `macos-26` / `macos-15` | 30m | `ios testflight_upload` | → TestFlight |
-| `reusable-notify-start.yml` | `ubuntu-latest` | – | – | webhook POST |
+| `reusable-notify-start.yml` | `ubuntu-latest` | – | – | webhook POST → output `thread_id` |
 
 > macOS runner is chosen from `xcode_version`: **`macos-26`** when `26.3`, otherwise **`macos-15`**.
 
@@ -97,7 +100,7 @@ Jobs: `notify-start` ‖ `ios-testflight`
 | `checkout-private-repo` | `branch`, `private_repo_full_name` | `git clone --depth 1 --single-branch` the private source into `real-code/` |
 | `setup-env` | `environment`, `passbolt_env_file`, `passbolt_private_key` | Writes the Passbolt bot key + `.env.passbolt`, runs `npx tsx scripts/passbolt-env.ts <staging\|production>` to materialise the env file, then deletes the sensitive files |
 | `prepare-mobile-build` | – | `ruby/setup-ruby` **3.4.4**, caches gems, `bundle install` in `real-code/fastlane` |
-| `notify-on-failure` | `project_name`, `webhook_url`, `job_name`, `branch`, `run_url` | POSTs a failure alert to the team webhook (runs only on `if: failure()`) |
+| `notify-on-failure` | `project_name`, `webhook_url`, `job_name`, `branch`, `run_url`, `root_id` (optional) | POSTs a failure alert to the team webhook (runs only on `if: failure()`) |
 
 ## Secrets & Variables
 
