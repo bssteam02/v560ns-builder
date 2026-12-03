@@ -7,16 +7,28 @@ on:
         required: true
         type: string
         description: "Notification message body"
+    outputs:
+      thread_id:
+        description: "Post id of the start message, used as root_id for later notifications (empty if unavailable)"
+        value: ${{ jobs.notify-start.outputs.thread_id }}
 
 jobs:
   notify-start:
     name: Notify Build Start
     runs-on: ubuntu-24.04
+    outputs:
+      thread_id: ${{ steps.send.outputs.thread_id }}
     steps:
       - name: Send starting notification
+        id: send
         shell: bash
         run: |
-          curl -X POST \
+          # Never fail: without a thread id, later notifications are simply posted to the channel.
+          RESPONSE=$(curl -sS -X POST \
             -H 'Content-Type: application/json' \
             -d '{"project":"'"${{ vars.PROJECT_NAME }}"'","message":"'"${{ inputs.message }}"'","status":999,"link":""}' \
-            "${{ secrets.NOTIFICATION_WEBHOOK_URL }}"
+            "${{ secrets.NOTIFICATION_WEBHOOK_URL }}") || true
+          echo "$RESPONSE"
+          THREAD_ID=$(echo "$RESPONSE" | jq -r '.data.id // empty' 2>/dev/null) || true
+          echo "thread_id=${THREAD_ID}" >> "$GITHUB_OUTPUT"
+          echo "Thread id: ${THREAD_ID:-<none>}"

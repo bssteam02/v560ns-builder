@@ -15,18 +15,25 @@ on:
         description: "Xcode version (26.6 or 26.3)"
         required: true
         default: "26.6"
+      caller:
+        description: "Mattermost username to mention in the build-start message (deploy:run caller)"
+        required: false
+        default: ""
 
 jobs:
   notify-start:
     uses: ./.github/workflows/reusable-notify-start.yml
     with:
-      message: "**[TESTFLIGHT UPLOAD STARTED]**\\nStarting TestFlight upload for branch **${{ github.event.inputs.branch }}**.\\nEnvironment: **${{ github.event.inputs.environment }}**.\\nPlease wait... :bicyclist: :man-biking: :woman-biking: :wind_blowing_face: "
+      message: "**[TESTFLIGHT UPLOAD STARTED]**\\n${{ github.event.inputs.caller != '' && format('@{0}, your TestFlight upload for branch **{1}** is on its way.', github.event.inputs.caller, github.event.inputs.branch) || format('Starting TestFlight upload for branch **{0}**.', github.event.inputs.branch) }}\\nEnvironment: **${{ github.event.inputs.environment }}**.\\nUpdates will follow in this thread. Please wait... :bicyclist: :man-biking: :woman-biking: :wind_blowing_face:"
     secrets: inherit
 
   ios-testflight:
+    needs: notify-start
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/reusable-ios-testflight.yml
     with:
       branch: ${{ github.event.inputs.branch }}
+      thread_id: ${{ needs.notify-start.outputs.thread_id }}
       environment: ${{ github.event.inputs.environment }}
       xcode_version: ${{ github.event.inputs.xcode_version }}
     secrets: inherit

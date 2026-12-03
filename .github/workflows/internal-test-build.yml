@@ -16,7 +16,7 @@ on:
         required: true
         default: "26.6"
       caller:
-        description: "Mattermost username to mention when the build finishes (deploy:run caller)"
+        description: "Mattermost username to mention in the build-start message (deploy:run caller)"
         required: false
         default: ""
 
@@ -24,22 +24,28 @@ jobs:
   notify-start:
     uses: ./.github/workflows/reusable-notify-start.yml
     with:
-      message: "**[BUILD STARTED]**\\nStarting internal test build for branch **${{ github.event.inputs.branch }}**.\\nEnvironment: **${{ github.event.inputs.environment }}**.\\nPlease wait... :bicyclist: :man-biking: :woman-biking: :wind_blowing_face: "
+      message: "**[BUILD STARTED]**\\n${{ github.event.inputs.caller != '' && format('@{0}, your internal test build for branch **{1}** is on its way.', github.event.inputs.caller, github.event.inputs.branch) || format('Starting internal test build for branch **{0}**.', github.event.inputs.branch) }}\\nEnvironment: **${{ github.event.inputs.environment }}**.\\nUpdates will follow in this thread. Please wait... :bicyclist: :man-biking: :woman-biking: :wind_blowing_face:"
     secrets: inherit
 
   ios-adhoc:
+    needs: notify-start
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/reusable-ios-adhoc.yml
     with:
       branch: ${{ github.event.inputs.branch }}
+      thread_id: ${{ needs.notify-start.outputs.thread_id }}
       environment: ${{ github.event.inputs.environment }}
       xcode_version: ${{ github.event.inputs.xcode_version }}
       caller: ${{ github.event.inputs.caller }}
     secrets: inherit
 
   build-apk:
+    needs: notify-start
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/reusable-build-apk.yml
     with:
       branch: ${{ github.event.inputs.branch }}
+      thread_id: ${{ needs.notify-start.outputs.thread_id }}
       environment: ${{ github.event.inputs.environment }}
       caller: ${{ github.event.inputs.caller }}
     secrets: inherit
