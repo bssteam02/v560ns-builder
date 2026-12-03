@@ -12,6 +12,10 @@ on:
       xcode_version:
         required: true
         type: string
+      caller:
+        required: false
+        type: string
+        default: ""
 
 jobs:
   ios-adhoc:
@@ -108,6 +112,7 @@ jobs:
           GG_DRIVE_FOLDER_ID: ${{ vars.GG_DRIVE_FOLDER_ID }}
           PROJECT_NAME: ${{ vars.PROJECT_NAME }}
           BUILD_BRANCH: ${{ inputs.branch }}
+          BUILD_CALLER: ${{ inputs.caller }}
           DRIVER_KEY_JSON: ${{ secrets.DRIVER_KEY_JSON }}
           FASTLANE_DISABLE_UPDATE_CHECK: true
         run: bundle exec fastlane ios adhoc env:${{ inputs.environment }}
