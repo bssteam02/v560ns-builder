@@ -9,6 +9,10 @@ on:
       environment:
         required: true
         type: string
+      caller:
+        required: false
+        type: string
+        default: ""
 
 jobs:
   build-apk:
@@ -83,6 +87,7 @@ jobs:
           GG_DRIVE_FOLDER_ID: ${{ vars.GG_DRIVE_FOLDER_ID }}
           PROJECT_NAME: ${{ vars.PROJECT_NAME }}
           BUILD_BRANCH: ${{ inputs.branch }}
+          BUILD_CALLER: ${{ inputs.caller }}
           DRIVER_KEY_JSON: ${{ secrets.DRIVER_KEY_JSON }}
           MYAPP_UPLOAD_STORE_FILE: ${{ github.workspace }}/real-code/android/app/thelook.jks
           STAGING_UPLOAD_STORE_FILE: ${{ github.workspace }}/real-code/android/app/thelook_stg.jks

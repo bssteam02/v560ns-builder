@@ -15,6 +15,10 @@ on:
         description: "Xcode version (26.6 or 26.3)"
         required: true
         default: "26.6"
+      caller:
+        description: "Mattermost username to mention when the build finishes (deploy:run caller)"
+        required: false
+        default: ""
 
 jobs:
   notify-start:
@@ -29,6 +33,7 @@ jobs:
       branch: ${{ github.event.inputs.branch }}
       environment: ${{ github.event.inputs.environment }}
       xcode_version: ${{ github.event.inputs.xcode_version }}
+      caller: ${{ github.event.inputs.caller }}
     secrets: inherit
 
   build-apk:
@@ -36,4 +41,5 @@ jobs:
     with:
       branch: ${{ github.event.inputs.branch }}
       environment: ${{ github.event.inputs.environment }}
+      caller: ${{ github.event.inputs.caller }}
     secrets: inherit
