@@ -17,6 +17,11 @@ on:
         required: false
         type: string
         default: ""
+      abis:
+        required: false
+        type: string
+        default: ""
+        description: "x86_64 runs the apk_emulator lane; empty runs the default apk lane"
 
 jobs:
   build-apk:
@@ -103,7 +108,7 @@ jobs:
           MYAPP_UPLOAD_KEY_PASSWORD: ${{ secrets.MYAPP_UPLOAD_KEY_PASSWORD }}
           STAGING_UPLOAD_KEY_PASSWORD: ${{ secrets.STAGING_UPLOAD_KEY_PASSWORD }}
           FASTLANE_DISABLE_UPDATE_CHECK: true
-        run: bundle exec fastlane android apk env:${{ inputs.environment }}
+        run: bundle exec fastlane android ${{ inputs.abis == 'x86_64' && 'apk_emulator' || 'apk' }} env:${{ inputs.environment }}
 
       - name: Notify on failure
         uses: ./.github/actions/notify-on-failure
