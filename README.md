@@ -46,7 +46,7 @@ All notifications of one run land in **one Mattermost thread**: `notify-start` p
 Triggered from the GitHub UI (**Actions** tab → Run workflow) or via the REST API (see [Triggering via API](#triggering-via-api)).
 
 ### `build-aab.yml` — Android Build AAB
-Builds a release **.aab** and uploads it (Google Drive).
+Builds a release **.aab** and uploads it to Google Drive and Google Play Internal testing.
 
 | Input | Default | Notes |
 |-------|---------|-------|
@@ -84,7 +84,7 @@ Jobs: `notify-start` → `ios-testflight`
 
 | Workflow | Runner | Timeout | Fastlane lane | Output |
 |----------|--------|---------|---------------|--------|
-| `reusable-build-aab.yml` | `ubuntu-latest` | – | `android aab` | .aab → Drive |
+| `reusable-build-aab.yml` | `ubuntu-latest` | – | `android aab` | .aab → Drive + Google Play Internal testing |
 | `reusable-build-apk.yml` | `ubuntu-latest` | – | `android apk`, or `android apk_emulator` when `abis: x86_64` | .apk → Diawi/Drive (emulator: Drive only) |
 | `reusable-ios-adhoc.yml` | `macos-26` / `macos-15` | 60m | `ios adhoc` | .ipa → Diawi |
 | `reusable-ios-testflight.yml` | `macos-26` / `macos-15` | 30m | `ios testflight_upload` | → TestFlight |
@@ -106,7 +106,7 @@ Jobs: `notify-start` → `ios-testflight`
 
 All are configured at **repository level** (repo → Settings → Secrets and variables → Actions). The GitHub *Environments* are **not** used to scope secrets — the `environment:` key on jobs is only a selector fed into Fastlane + Passbolt. Secret **values** are not stored in this repo; they come from Passbolt / the team vault.
 
-### Secrets (17)
+### Secrets (18)
 
 | Secret | Used by |
 |--------|---------|
@@ -126,6 +126,7 @@ All are configured at **repository level** (repo → Settings → Secrets and va
 | `FASTLANE_USER` | all build lanes |
 | `DIAWI_API_TOKEN` | AdHoc/APK upload |
 | `DRIVER_KEY_JSON` | Google Drive upload |
+| `PLAY_STORE_CREDENTIALS` | Android AAB (Google Play service account JSON, raw content) |
 | `NOTIFICATION_WEBHOOK_URL` | notify-start / notify-on-failure |
 
 ### Variables (3)
@@ -171,3 +172,4 @@ Baked into the workflows for this app; update them when cloning this builder for
 | Where | Value |
 |-------|-------|
 | `reusable-build-aab.yml` / `reusable-build-apk.yml` | Android keystore filename |
+| `reusable-build-aab.yml` | Google Play internal test link |
