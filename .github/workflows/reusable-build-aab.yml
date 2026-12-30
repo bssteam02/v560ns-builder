@@ -40,6 +40,12 @@ jobs:
         run: |
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > thelook.jks
 
+      - name: Setup Google Play credentials
+        working-directory: real-code
+        env:
+          PLAY_STORE_CREDENTIALS: ${{ secrets.PLAY_STORE_CREDENTIALS }}
+        run: printf '%s' "$PLAY_STORE_CREDENTIALS" > play-store-credentials.json
+
       - name: Install JS dependencies
         working-directory: real-code
         shell: bash
@@ -89,6 +95,9 @@ jobs:
           BUILD_BRANCH: ${{ inputs.branch }}
           NOTIFY_ROOT_ID: ${{ inputs.thread_id }}
           DRIVER_KEY_JSON: ${{ secrets.DRIVER_KEY_JSON }}
+          # Relative to real-code/: fastlane runs actions from the parent of its own folder.
+          GOOGLE_PLAY_JSON_KEY_PATH: ./play-store-credentials.json
+          GOOGLE_PLAY_INTERNAL_TEST_LINK: https://play.google.com/apps/internaltest/4701006568755929067
           MYAPP_UPLOAD_STORE_FILE: ${{ github.workspace }}/real-code/android/app/thelook.jks
           MYAPP_UPLOAD_KEY_ALIAS: ${{ secrets.MYAPP_UPLOAD_KEY_ALIAS }}
           MYAPP_UPLOAD_STORE_PASSWORD: ${{ secrets.MYAPP_UPLOAD_STORE_PASSWORD }}
