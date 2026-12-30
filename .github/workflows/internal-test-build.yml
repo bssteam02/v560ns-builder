@@ -49,3 +49,15 @@ jobs:
       environment: ${{ github.event.inputs.environment }}
       caller: ${{ github.event.inputs.caller }}
     secrets: inherit
+
+  build-emulator-apk:
+    needs: notify-start
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/reusable-build-apk.yml
+    with:
+      branch: ${{ github.event.inputs.branch }}
+      thread_id: ${{ needs.notify-start.outputs.thread_id }}
+      environment: ${{ github.event.inputs.environment }}
+      caller: ${{ github.event.inputs.caller }}
+      abis: x86_64
+    secrets: inherit

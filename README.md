@@ -32,7 +32,7 @@ All notifications of one run land in **one Mattermost thread**: `notify-start` p
 │   └── notify-on-failure/       # webhook alert on failure
 └── workflows/
     ├── build-aab.yml            # ENTRY: Android AAB (release)
-    ├── internal-test-build.yml  # ENTRY: iOS AdHoc + Android APK (internal testing)
+    ├── internal-test-build.yml  # ENTRY: iOS AdHoc + Android APK + emulator APK (internal testing)
     ├── testflight-upload.yml    # ENTRY: iOS → TestFlight
     ├── reusable-build-aab.yml   # Android AAB
     ├── reusable-build-apk.yml   # Android APK
@@ -57,7 +57,7 @@ Builds a release **.aab** and uploads it (Google Drive).
 Jobs: `notify-start` → `build-aab`
 
 ### `internal-test-build.yml` — Mobile Build Internal Testing
-Builds iOS AdHoc **and** Android APK for internal testers.
+Builds iOS AdHoc, the Android APK for internal testers **and** the x86_64 APK for emulators.
 
 | Input | Default | Notes |
 |-------|---------|-------|
@@ -66,7 +66,7 @@ Builds iOS AdHoc **and** Android APK for internal testers.
 | `xcode_version` | `26.6` | `26.6` or `26.3` |
 | `caller` | _(empty)_ | Mattermost username (without `@`) tagged in the build-start message |
 
-Jobs: `notify-start` → `ios-adhoc` ‖ `build-apk`
+Jobs: `notify-start` → `ios-adhoc` ‖ `build-apk` ‖ `build-emulator-apk` (x86_64)
 
 ### `testflight-upload.yml` — TestFlight Upload
 Builds iOS and uploads to App Store Connect / TestFlight.
@@ -85,7 +85,7 @@ Jobs: `notify-start` → `ios-testflight`
 | Workflow | Runner | Timeout | Fastlane lane | Output |
 |----------|--------|---------|---------------|--------|
 | `reusable-build-aab.yml` | `ubuntu-latest` | – | `android aab` | .aab → Drive |
-| `reusable-build-apk.yml` | `ubuntu-latest` | – | `android apk` | .apk → Diawi/Drive |
+| `reusable-build-apk.yml` | `ubuntu-latest` | – | `android apk`, or `android apk_emulator` when `abis: x86_64` | .apk → Diawi/Drive (emulator: Drive only) |
 | `reusable-ios-adhoc.yml` | `macos-26` / `macos-15` | 60m | `ios adhoc` | .ipa → Diawi |
 | `reusable-ios-testflight.yml` | `macos-26` / `macos-15` | 30m | `ios testflight_upload` | → TestFlight |
 | `reusable-notify-start.yml` | `ubuntu-latest` | – | – | webhook POST → output `thread_id` |
